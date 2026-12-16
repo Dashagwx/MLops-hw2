@@ -1,12 +1,12 @@
 {
-  "f1": 0.6367,
-  "roc_auc": 0.8424,
-  "precision": 0.5809,
-  "recall": 0.7043,
-  "accuracy": 0.7872,
-  "threshold": 0.5367,
-  "tn": 844,
-  "fp": 189,
-  "fn": 110,
-  "tp": 262
+  "f1": 0.675,
+  "roc_auc": 0.7412,
+  "precision": 0.5497,
+  "recall": 0.8744,
+  "accuracy": 0.638,
+  "threshold": 0.42,
+  "tn": 131,
+  "fp": 154,
+  "fn": 27,
+  "tp": 188
 }
