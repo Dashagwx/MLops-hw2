@@ -35,13 +35,19 @@ def best_threshold(y, proba):
     return float(t[f1.argmax()]), float(f1.max())
 
 
-def main():
-    params = yaml.safe_load(Path("params.yaml").read_text(encoding="utf-8"))
+def load_train(mode):
+    """Исходный train и размеченные данные из сервиса."""
+    feedback = pd.read_csv("data/feedback/train.csv")
+    if mode == "fresh":
+        return feedback
+    base = pd.read_csv("data/processed/train.csv")
+    return pd.concat([base, feedback], ignore_index=True) if len(feedback) else base
+
+
+def fit_model(train, params):
+    """Возвращает готовую модель с порогом и её F1 на кросс-валидации."""
     seed = params["random_state"]
-
-    train = pd.read_csv("data/processed/train.csv")
     X, y = train.drop(columns=TARGET), train[TARGET]
-
     model = RandomForestClassifier(**params["train"]["model"], random_state=seed, n_jobs=-1)
     pipe = build_pipeline(model, seed)
 
@@ -55,10 +61,16 @@ def main():
     # SMOTE нужен только при обучении: сохраняем пайплайн без него,
     # чтобы в контейнер не тащить imbalanced-learn
     steps = [(name, step) for name, step in pipe.steps if name != "smote"]
+    return {"pipeline": Pipeline(steps), "threshold": threshold}, oof_f1
+
+
+def main():
+    params = yaml.safe_load(Path("params.yaml").read_text(encoding="utf-8"))
+    train = load_train(params["train"]["data_mode"])
+    bundle, oof_f1 = fit_model(train, params)
     Path("models").mkdir(exist_ok=True)
-    joblib.dump({"pipeline": Pipeline(steps), "threshold": threshold},
-                "models/model.joblib", compress=3)
-    print(f"порог: {threshold:.3f}, OOF F1: {oof_f1:.3f}")
+    joblib.dump(bundle, "models/model.joblib", compress=3)
+    print(f"строк: {len(train)}, порог: {bundle['threshold']:.3f}, OOF F1: {oof_f1:.3f}")
 
 
 if __name__ == "__main__":

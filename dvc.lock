@@ -32,6 +32,11 @@ stages:
   train:
     cmd: python -m src.train
     deps:
+    - path: data/feedback/train.csv
+      hash: md5
+      md5: 934572c9faa7ea14038792a0bfa41683
+      size: 249
+      isexec: true
     - path: data/processed/train.csv
       hash: md5
       md5: 6c50efb26a2acb7c29eeb30483da8dd3
@@ -44,14 +49,15 @@ stages:
       isexec: true
     - path: src/train.py
       hash: md5
-      md5: 298887ccd7a6fdc688ab66c6e8c19cbc
-      size: 2534
+      md5: 176226821403093f7964c144a2504131
+      size: 3136
       isexec: true
     params:
       params.yaml:
         random_state: 42
         train:
           cv_folds: 5
+          data_mode: all
           model:
             n_estimators: 149
             max_depth: 8
@@ -60,12 +66,17 @@ stages:
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: 1b1d9b96588677209ed6d85c4aaa7c90
+      md5: d23161791fde69ef3230c9e0d7a88e43
       size: 854811
       isexec: true
   evaluate:
     cmd: python -m src.evaluate
     deps:
+    - path: data/feedback/holdout.csv
+      hash: md5
+      md5: 934572c9faa7ea14038792a0bfa41683
+      size: 249
+      isexec: true
     - path: data/processed/test.csv
       hash: md5
       md5: b424ea25b11be35e5b5d2d3ca4e46934
@@ -73,13 +84,13 @@ stages:
       isexec: true
     - path: models/model.joblib
       hash: md5
-      md5: 1b1d9b96588677209ed6d85c4aaa7c90
+      md5: d23161791fde69ef3230c9e0d7a88e43
       size: 854811
       isexec: true
     - path: src/evaluate.py
       hash: md5
-      md5: b42331b7ca826462de9d8297df4d984d
-      size: 1375
+      md5: b9b5a4cde24133c06fc177023e2d5a85
+      size: 1677
       isexec: true
     - path: src/features.py
       hash: md5

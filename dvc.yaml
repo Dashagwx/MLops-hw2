@@ -15,6 +15,7 @@ stages:
     cmd: python -m src.train
     deps:
       - data/processed/train.csv
+      - data/feedback/train.csv
       - src/train.py
       - src/features.py
     params:
@@ -27,6 +28,7 @@ stages:
     cmd: python -m src.evaluate
     deps:
       - data/processed/test.csv
+      - data/feedback/holdout.csv
       - models/model.joblib
       - src/evaluate.py
       - src/features.py

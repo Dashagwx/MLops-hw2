@@ -23,6 +23,7 @@ services:
     volumes:
       - ./logs:/app/logs:ro
       - ./data/processed:/app/data/processed:ro
+      - ./data/feedback:/app/data/feedback:ro
     restart: unless-stopped
 
   # Хранит метрики и проверяет правила: http://localhost:9090/alerts

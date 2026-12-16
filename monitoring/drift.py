@@ -35,11 +35,15 @@ def psi(reference, current, numeric):
 
 
 def load_reference():
-    """Эталон: признаки из train, оценки модели - с теста (на train они слишком уверенные)."""
-    train = pd.read_csv("data/processed/train.csv").drop(columns="Churn")
-    test = pd.read_csv("data/processed/test.csv").drop(columns="Churn")
-    scores = joblib.load("models/model.joblib")["pipeline"].predict_proba(test)[:, 1]
-    return train, pd.Series(scores)
+    """Эталон: данные, на которых приняли текущую версию модели."""
+    features = scored = pd.read_csv("data/feedback/holdout.csv")
+    if features.empty:
+        # Первая версия: признаки из train, оценки с теста (на train они слишком уверенные)
+        features = pd.read_csv("data/processed/train.csv")
+        scored = pd.read_csv("data/processed/test.csv")
+    pipeline = joblib.load("models/model.joblib")["pipeline"]
+    scores = pipeline.predict_proba(scored.drop(columns="Churn"))[:, 1]
+    return features.drop(columns="Churn"), pd.Series(scores)
 
 
 def read_jsonl(path):

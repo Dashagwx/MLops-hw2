@@ -1,0 +1,6 @@
+outs:
+- md5: 4ef9601af0e0ee0e0c32ea853ea3d432.dir
+  size: 498
+  nfiles: 2
+  hash: md5
+  path: feedback

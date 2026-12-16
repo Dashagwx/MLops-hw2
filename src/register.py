@@ -1,7 +1,9 @@
 """Финальная модель из DVC-пайплайна -> MLflow Model Registry.
 
-Запуск (после dvc repro): python -m src.register
+После dvc repro:          python -m src.register
+Вернуть прошлую версию:   python -m src.register --rollback
 """
+import argparse
 import json
 from pathlib import Path
 
@@ -17,17 +19,41 @@ from src.features import TARGET
 MODEL_NAME = "churn-model"
 
 
+def alias_version(client, alias):
+    try:
+        return client.get_model_version_by_alias(MODEL_NAME, alias).version
+    except mlflow.MlflowException:
+        return None  # модели или псевдонима ещё нет
+
+
+def rollback():
+    client = mlflow.MlflowClient()
+    champion, previous = alias_version(client, "champion"), alias_version(client, "previous")
+    if previous is None:
+        raise SystemExit("Предыдущей версии нет, откатывать не на что")
+    client.set_registered_model_alias(MODEL_NAME, "champion", previous)
+    client.set_registered_model_alias(MODEL_NAME, "previous", champion)
+    print(f"Откат: champion теперь версия {previous} (была {champion})")
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rollback", action="store_true")
+    args = parser.parse_args()
+    mlflow.set_tracking_uri(TRACKING_URI)
+    if args.rollback:
+        return rollback()
+
     params = yaml.safe_load(Path("params.yaml").read_text(encoding="utf-8"))
     metrics = json.loads(Path("reports/metrics.json").read_text(encoding="utf-8"))
     bundle = joblib.load("models/model.joblib")
     pipeline, threshold = bundle["pipeline"], bundle["threshold"]
     X = pd.read_csv("data/processed/test.csv").drop(columns=TARGET).head(50)
 
-    mlflow.set_tracking_uri(TRACKING_URI)
     mlflow.set_experiment(EXPERIMENT)
     with mlflow.start_run(run_name="final"):
-        mlflow.log_params({"algorithm": type(pipeline[-1]).__name__, **params["train"]["model"]})
+        mlflow.log_params({"algorithm": type(pipeline[-1]).__name__,
+                           "data_mode": params["train"]["data_mode"], **params["train"]["model"]})
         mlflow.log_metrics({f"test_{k}": v for k, v in metrics.items()})
         mlflow.set_tag("data_md5", data_version())
         for path in ["params.yaml", "dvc.lock", "reports/metrics.json"]:
@@ -45,8 +71,11 @@ def main():
         )
 
     # Порог - часть модели, поэтому храним его вместе с версией.
-    # Псевдоним champion указывает на версию, которая должна работать в сервисе.
+    # champion - версия, которая должна работать в сервисе, previous - куда откатываться.
     client = mlflow.MlflowClient()
+    old = alias_version(client, "champion")
+    if old is not None:
+        client.set_registered_model_alias(MODEL_NAME, "previous", old)
     version = info.registered_model_version
     client.set_model_version_tag(MODEL_NAME, version, "threshold", str(threshold))
     client.set_registered_model_alias(MODEL_NAME, "champion", version)

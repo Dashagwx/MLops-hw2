@@ -1,4 +1,8 @@
-"""Финальные метрики на тесте -> reports/metrics.json."""
+"""Финальные метрики -> reports/metrics.json.
+
+Первая версия оценивается на test.csv. После переобучения - на свежих клиентах
+из data/feedback/holdout.csv: по ним и принималось решение о выпуске.
+"""
 import json
 from pathlib import Path
 
@@ -25,7 +29,9 @@ def compute_metrics(y, proba, threshold):
 
 
 def main():
-    test = pd.read_csv("data/processed/test.csv")
+    test = pd.read_csv("data/feedback/holdout.csv")
+    if test.empty:
+        test = pd.read_csv("data/processed/test.csv")
     bundle = joblib.load("models/model.joblib")
     proba = bundle["pipeline"].predict_proba(test.drop(columns=TARGET))[:, 1]
     metrics = compute_metrics(test[TARGET], proba, bundle["threshold"])

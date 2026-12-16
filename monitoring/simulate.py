@@ -2,6 +2,7 @@
 
 Обычный поток:      python -m monitoring.simulate normal
 Сдвиг данных:       python -m monitoring.simulate drift
+Новое поведение:    python -m monitoring.simulate behavior --n 1200
 Неверные запросы:   python -m monitoring.simulate errors
 """
 import argparse
@@ -9,6 +10,7 @@ import json
 import urllib.error
 import urllib.request
 
+import numpy as np
 import pandas as pd
 
 URL = "http://localhost:8000"
@@ -26,7 +28,7 @@ def post(path, payload):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("scenario", choices=["normal", "drift", "errors"])
+    parser.add_argument("scenario", choices=["normal", "drift", "behavior", "errors"])
     parser.add_argument("--n", type=int, default=600)
     args = parser.parse_args()
 
@@ -37,6 +39,11 @@ def main():
         test = test[test["tenure"] <= 12].copy()
         test["MonthlyCharges"] = (test["MonthlyCharges"] * 1.25).round(2)
         test["TotalCharges"] = (test["TotalCharges"] * 1.25).round(2)
+    if args.scenario == "behavior":
+        # Сами клиенты прежние, но конкурент переманивает тех, кто с контрактом и без техподдержки
+        target = (test["Contract"] != "Month-to-month") & (test["TechSupport"] == "No")
+        leaves = np.random.default_rng(1).random(len(test)) < 0.75
+        test["Churn"] = test["Churn"].where(~target, leaves.astype(int))
     rows = test.sample(args.n, replace=args.n > len(test), random_state=0)
 
     statuses = {}
