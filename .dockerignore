@@ -1,0 +1,7 @@
+# В образ попадает только перечисленное ниже
+*
+!requirements-serve.txt
+!src
+!service
+!models
+**/__pycache__

@@ -1,0 +1,6 @@
+# Только то, что нужно сервису: без MLflow, DVC и imbalanced-learn
+scikit-learn==1.9.1
+pandas>=3.0,<4
+joblib
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
