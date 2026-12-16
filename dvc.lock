@@ -1,0 +1,94 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+    - path: data/raw/telco.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+      isexec: true
+    - path: src/features.py
+      hash: md5
+      md5: fca4da52773764ea283260c7ee8d6b2c
+      size: 2257
+      isexec: true
+    - path: src/prepare.py
+      hash: md5
+      md5: 44389b8613f67fc223b35f6be5c23e6e
+      size: 899
+      isexec: true
+    params:
+      params.yaml:
+        prepare:
+          test_size: 0.2
+        random_state: 42
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 871a195b3a52ea8187012c67cd9ca031.dir
+      size: 726710
+      nfiles: 2
+  train:
+    cmd: python -m src.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 6c50efb26a2acb7c29eeb30483da8dd3
+      size: 581205
+      isexec: true
+    - path: src/features.py
+      hash: md5
+      md5: fca4da52773764ea283260c7ee8d6b2c
+      size: 2257
+      isexec: true
+    - path: src/train.py
+      hash: md5
+      md5: 298887ccd7a6fdc688ab66c6e8c19cbc
+      size: 2534
+      isexec: true
+    params:
+      params.yaml:
+        random_state: 42
+        train:
+          cv_folds: 5
+          model:
+            n_estimators: 149
+            max_depth: 8
+            max_features: log2
+            min_samples_leaf: 17
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 1b1d9b96588677209ed6d85c4aaa7c90
+      size: 854811
+      isexec: true
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b424ea25b11be35e5b5d2d3ca4e46934
+      size: 145505
+      isexec: true
+    - path: models/model.joblib
+      hash: md5
+      md5: 1b1d9b96588677209ed6d85c4aaa7c90
+      size: 854811
+      isexec: true
+    - path: src/evaluate.py
+      hash: md5
+      md5: b42331b7ca826462de9d8297df4d984d
+      size: 1375
+      isexec: true
+    - path: src/features.py
+      hash: md5
+      md5: fca4da52773764ea283260c7ee8d6b2c
+      size: 2257
+      isexec: true
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: 858b6b59e17b8678b4e5fa27810f6f54
+      size: 179
+      isexec: true

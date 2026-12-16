@@ -1,0 +1,35 @@
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+      - data/raw/telco.csv
+      - src/prepare.py
+      - src/features.py
+    params:
+      - random_state
+      - prepare
+    outs:
+      - data/processed
+
+  train:
+    cmd: python -m src.train
+    deps:
+      - data/processed/train.csv
+      - src/train.py
+      - src/features.py
+    params:
+      - random_state
+      - train
+    outs:
+      - models/model.joblib
+
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+      - data/processed/test.csv
+      - models/model.joblib
+      - src/evaluate.py
+      - src/features.py
+    metrics:
+      - reports/metrics.json:
+          cache: false

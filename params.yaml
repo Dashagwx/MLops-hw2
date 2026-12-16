@@ -1,0 +1,13 @@
+# Все настройки в одном месте. Параметры модели - лучшие из ДЗ 1.
+random_state: 42
+
+prepare:
+  test_size: 0.2
+
+train:
+  cv_folds: 5
+  model:
+    n_estimators: 149
+    max_depth: 8
+    max_features: log2
+    min_samples_leaf: 17
