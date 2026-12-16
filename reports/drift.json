@@ -1,0 +1,31 @@
+{
+  "version": "1b1d9b96",
+  "window": 500,
+  "labels": 500,
+  "psi": {
+    "tenure": 4.9957907851919,
+    "TotalCharges": 3.6434546937944168,
+    "churn_probability": 1.4613683794159424,
+    "Contract": 1.0036577386443288,
+    "MonthlyCharges": 0.9651523988961963,
+    "OnlineBackup": 0.2553937556960765,
+    "Partner": 0.22495385513058236,
+    "TechSupport": 0.200932839495703,
+    "DeviceProtection": 0.19440703376184057,
+    "PaymentMethod": 0.18056080989347545,
+    "MultipleLines": 0.16553935216383242,
+    "StreamingTV": 0.1451110335381955,
+    "OnlineSecurity": 0.11605767139053723,
+    "StreamingMovies": 0.08598386837573437,
+    "Dependents": 0.027641174194635458,
+    "PaperlessBilling": 0.009120003575917435,
+    "PhoneService": 0.0033649007353278946,
+    "InternetService": 0.0012759833819490616,
+    "SeniorCitizen": 0.0005290903337612858,
+    "gender": 1.8975921115427043e-05
+  },
+  "f1": 0.7344827586206897,
+  "reasons": [
+    "drift"
+  ]
+}

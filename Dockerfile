@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir --index-url "$PIP_INDEX_URL" -r requirements-serv
 
 COPY src/__init__.py src/features.py src/
 COPY service/ service/
+COPY monitoring/__init__.py monitoring/drift.py monitoring/rules.yaml monitoring/
 COPY models/model.joblib models/
 
 # Не запускаем сервис от root

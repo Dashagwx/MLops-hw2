@@ -1,0 +1,42 @@
+groups:
+  - name: service
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        annotations:
+          summary: "{{ $labels.job }} не отвечает больше минуты"
+      - alert: HighErrorRate
+        expr: >
+          sum(rate(http_requests_total{path="/predict", status=~"5.."}[5m]))
+          / sum(rate(http_requests_total{path="/predict"}[5m])) > 0.05
+        for: 2m
+        annotations:
+          summary: "Больше 5% прогнозов завершаются ошибкой сервиса"
+      - alert: ManyInvalidRequests
+        expr: >
+          sum(rate(http_requests_total{path="/predict", status="422"}[5m]))
+          / sum(rate(http_requests_total{path="/predict"}[5m])) > 0.10
+        for: 2m
+        annotations:
+          summary: "Больше 10% запросов с неверными данными: проверить источник"
+      - alert: HighLatency
+        expr: >
+          histogram_quantile(0.95,
+          sum by (le) (rate(http_request_duration_seconds_bucket{path="/predict"}[5m]))) > 0.3
+        for: 2m
+        annotations:
+          summary: "95% ответов не укладываются в 0.3 секунды"
+
+  - name: model
+    rules:
+      - alert: DataDrift
+        expr: retrain_needed{reason="drift"} == 1
+        for: 1m
+        annotations:
+          summary: "Входные данные сместились относительно обучающих"
+      - alert: QualityDrop
+        expr: retrain_needed{reason="quality"} == 1
+        for: 1m
+        annotations:
+          summary: "F1 по обратной связи ниже допустимого"

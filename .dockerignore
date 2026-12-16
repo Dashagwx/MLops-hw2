@@ -3,5 +3,6 @@
 !requirements-serve.txt
 !src
 !service
+!monitoring
 !models
 **/__pycache__
