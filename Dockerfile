@@ -12,10 +12,13 @@ RUN pip install --no-cache-dir --index-url "$PIP_INDEX_URL" -r requirements-serv
 COPY src/__init__.py src/features.py src/
 COPY service/ service/
 COPY monitoring/__init__.py monitoring/drift.py monitoring/rules.yaml monitoring/
+# Эталонные данные для службы drift: в Kubernetes их не смонтировать с компьютера
+COPY data/processed/ data/processed/
+COPY data/feedback/ data/feedback/
 COPY models/model.joblib models/
 
 # Не запускаем сервис от root
-RUN useradd --create-home app
+RUN useradd --create-home --uid 1000 app
 USER app
 
 EXPOSE 8000

@@ -1,0 +1,63 @@
+# Расчёт дрейфа и F1 по логам: один экземпляр
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: drift
+  labels:
+    app: drift
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: drift
+  template:
+    metadata:
+      labels:
+        app: drift
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: drift
+          image: churn-api
+          imagePullPolicy: Never
+          command: ["python", "-m", "monitoring.drift", "--serve"]
+          ports:
+            - name: metrics
+              containerPort: 9100
+          readinessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+              readOnly: true
+      volumes:
+        - name: logs
+          persistentVolumeClaim:
+            claimName: churn-logs
+            readOnly: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: drift
+spec:
+  selector:
+    app: drift
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: metrics

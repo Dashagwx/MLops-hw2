@@ -1,0 +1,33 @@
+# Всё развёртывание в Kubernetes: kubectl apply -k .
+# Тег образа = начало хеша модели, его выставляет k8s/deploy.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: churn
+
+resources:
+  - k8s/namespace.yaml
+  - k8s/api.yaml
+  - k8s/drift.yaml
+  - k8s/prometheus.yaml
+  - k8s/grafana.yaml
+
+# Настройки мониторинга берутся из тех же файлов, что и в docker-compose.
+# При их изменении kustomize меняет имя ConfigMap, и поды перезапускаются сами
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml=k8s/prometheus.yml
+      - alerts.yml=monitoring/alerts.yml
+  - name: grafana-datasource
+    files:
+      - datasource.yml=monitoring/grafana/datasource.yml
+  - name: grafana-provider
+    files:
+      - provider.yml=monitoring/grafana/provider.yml
+  - name: grafana-dashboard
+    files:
+      - churn.json=monitoring/grafana/churn.json
+
+images:
+  - name: churn-api
+    newTag: "6a3dbe7b"

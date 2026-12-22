@@ -1,0 +1,112 @@
+# Сервис прогнозов: 2 экземпляра, обновление без простоя
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5          # столько прошлых версий хранится для отката
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0            # старый под гасится, только когда новый готов
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      initContainers:
+        # Папка на томе создаётся от root: отдаём её пользователю сервиса
+        - name: logs-owner
+          image: churn-api
+          imagePullPolicy: Never
+          command: ["sh", "-c", "chown 1000:1000 /app/logs"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+      containers:
+        - name: api
+          image: churn-api
+          imagePullPolicy: Never   # образ собран локально, из реестра не скачивается
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:          # пока модель не загружена, запросы на под не идут
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:           # завис - Kubernetes перезапустит
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+      volumes:
+        - name: logs
+          persistentVolumeClaim:
+            claimName: churn-logs
+---
+# Логи прогнозов и обратной связи: общие для обоих экземпляров и службы drift
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: churn-logs
+spec:
+  accessModes: ["ReadWriteOnce"]   # кластер из одного узла, всем подам этого хватает
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Точка входа для клиентов: http://localhost:8000
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  type: LoadBalancer
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+# Адрес каждого экземпляра по отдельности: Prometheus собирает метрики с каждого
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-pods
+spec:
+  clusterIP: None
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

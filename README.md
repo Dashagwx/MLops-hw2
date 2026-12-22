@@ -115,3 +115,27 @@ docker compose up -d --build --force-recreate api drift
 - Исход известен не сразу, поэтому F1 по обратной связи запаздывает, дрейф виден раньше.
 - Если клиенту сделали предложение и он остался, прогноз засчитается как ошибка. В реальной системе
   нужна небольшая контрольная группа без предложений.
+
+## Kubernetes
+
+Основной способ развёртывания. Кластер: Kubernetes в Docker Desktop (режим kubeadm).
+
+| Объект | Что делает |
+|---|---|
+| `Deployment/api`, 2 экземпляра | сервис прогнозов, обновление без простоя, проверки `/health` |
+| `Deployment/drift` | дрейф и F1 по логам |
+| `Deployment/prometheus`, `Deployment/grafana` | метрики, оповещения, дашборд |
+| `PersistentVolumeClaim/churn-logs` | логи прогнозов, общие для api и drift |
+| `Service` типа LoadBalancer | адреса localhost:8000, :9090, :3000 |
+
+```bash
+bash k8s/deploy.sh          # собрать образ с тегом по хешу модели и выкатить
+kubectl -n churn get pods
+bash k8s/pull-logs.sh       # логи из кластера в logs/ перед src.retrain
+```
+
+**Выпуск новой модели:** `dvc repro`, `python -m src.register`, `bash k8s/deploy.sh`.
+Kubernetes заменяет экземпляры по одному и гасит старый, только когда новый прошёл проверку.
+
+**Откат:** `kubectl -n churn rollout undo deployment/api` и то же для `deployment/drift`,
+затем `python -m src.register --rollback`. История версий: `kubectl -n churn rollout history deployment/api`.
